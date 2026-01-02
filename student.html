@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Enrollment Form</title>
+    <!-- JPDB Library -->
+    <script src="https://login2explore.com/jpdb/resources/js/0.0.4/jpdb-commons.js"></script>
+</head>
+<body onload="initForm()">
+
+<h2>Student Enrollment Form</h2>
+
+<form id="studentForm">
+
+    Roll No:
+    <input type="text" id="roll" onblur="checkRoll()" onkeydown="if(event.key==='Enter'){checkRoll();}">
+    <br><br>
+
+    Full Name:
+    <input type="text" id="name" disabled>
+    <br><br>
+
+    Class:
+    <input type="text" id="class" disabled>
+    <br><br>
+
+    Birth Date:
+    <input type="date" id="dob" disabled>
+    <br><br>
+
+    Address:
+    <input type="text" id="address" disabled>
+    <br><br>
+
+    Enrollment Date:
+    <input type="date" id="enrollDate" disabled>
+    <br><br>
+
+    <button type="button" id="saveBtn" onclick="saveData()" disabled>Save</button>
+    <button type="button" id="updateBtn" onclick="updateData()" disabled>Update</button>
+    <button type="button" onclick="resetForm()">Reset</button>
+
+</form>
+
+<script>
+/* ========= CONFIG ========= */
+const token = "90934831|-31949264361193903|90957837"; // 🔴 Replace with your token
+const dbName = "SCHOOL-DB";
+const relName = "STUDENT-TABLE";
+
+/* ========= INITIALIZE FORM ========= */
+function initForm() {
+    resetForm();
+}
+
+/* ========= RESET FORM ========= */
+function resetForm() {
+    document.getElementById("studentForm").reset();
+    document.getElementById("roll").disabled = false;
+    document.getElementById("roll").focus();
+    disableFields();
+    document.getElementById("saveBtn").disabled = true;
+    document.getElementById("updateBtn").disabled = true;
+}
+
+/* ========= DISABLE / ENABLE FIELDS ========= */
+function disableFields() {
+    ["name","class","dob","address","EnrollDate"].forEach(id => {
+        document.getElementById(id).disabled = true;
+    });
+}
+
+function enableFields() {
+    ["name","class","dob","address","enrollDate"].forEach(id => {
+        document.getElementById(id).disabled = false;
+    });
+}
+
+/* ========= CHECK ROLL-NO ========= */
+function checkRoll() {
+    let roll = document.getElementById("roll").value.trim();
+    if(roll==="") return;
+
+    let getReq = createGET_BY_KEYRequest(
+        token,
+        dbName,
+        relName,
+        JSON.stringify({"Roll-No": roll})
+    );
+
+    let res;
+    try {
+        res = executeCommandAtGivenBaseUrl(getReq, "http://api.login2explore.com:5577", "/api/irl");
+    } catch(e) {
+        res = null;
+    }
+
+    if(res && res.status===200){
+        // Record exists → UPDATE
+        let data = JSON.parse(res.data).record;
+        document.getElementById("name").value = data["Full-Name"];
+        document.getElementById("class").value = data["Class"];
+        document.getElementById("dob").value = data["Birth-Date"];
+        document.getElementById("address").value = data["Address"];
+        document.getElementById("enrollDate").value = data["Enrollment-Date"];
+
+        document.getElementById("roll").disabled = true;
+        enableFields();
+        document.getElementById("updateBtn").disabled = false;
+    } else {
+        // New record → SAVE
+        enableFields();
+        document.getElementById("saveBtn").disabled = false;
+        document.getElementById("name").focus();
+    }
+}
+
+/* ========= VALIDATION ========= */
+function validateForm() {
+    let fields = ["roll","name","class","dob","address","enrollDate"];
+    for(let f of fields){
+        if(document.getElementById(f).value.trim()===""){
+            alert("All fields are required");
+            return false;
+        }
+    }
+    return true;
+}
+
+/* ========= SAVE RECORD ========= */
+function saveData() {
+    if(!validateForm()) return;
+
+    let jsonObj = {
+        "Roll-No": document.getElementById("roll").value,
+        "Full-Name": document.getElementById("name").value,
+        "Class": document.getElementById("class").value,
+        "Birth-Date": document.getElementById("dob").value,
+        "Address": document.getElementById("address").value,
+        "Enrollment-Date": document.getElementById("enrollDate").value
+    };
+
+    let putReq = createPUTRequest(token, JSON.stringify(jsonObj), dbName, relName);
+
+    executeCommandAtGivenBaseUrl(putReq, "http://api.login2explore.com:5577", "/api/iml");
+    alert("Record Saved Successfully");
+    resetForm();
+}
+
+/* ========= UPDATE RECORD ========= */
+function updateData() {
+    if(!validateForm()) return;
+
+    let jsonObj = {
+        "Roll-No": document.getElementById("roll").value,
+        "Full-Name": document.getElementById("name").value,
+        "Class": document.getElementById("class").value,
+        "Birth-Date": document.getElementById("dob").value,
+        "Address": document.getElementById("address").value,
+        "Enrollment-Date": document.getElementById("enrollDate").value
+    };
+
+    let updateReq = createUPDATERecordRequest(
+        token,
+        JSON.stringify(jsonObj),
+        dbName,
+        relName,
+        document.getElementById("roll").value
+    );
+
+    executeCommandAtGivenBaseUrl(updateReq, "http://api.login2explore.com:5577", "/api/iml");
+    alert("Record Updated Successfully");
+    resetForm();
+}
+</script>
+
+</body>
+</html>
